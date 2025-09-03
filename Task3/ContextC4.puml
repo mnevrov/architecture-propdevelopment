@@ -1,0 +1,16 @@
+@startuml
+title PropDevelopment Smart Home
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(User, "Собственник/Жилец")
+System_Ext(SmartIntercom, "Интеллектуальный домофон", "Отрытие по звонку и автоматически по биометрии")
+System_Ext(SmartBarrier,  "Интеллектуальный шлагбаум", "Автоматическое открытие по номеру авто")
+System_Ext(ExternalAPI,  "Партнер", "API: Домофон, Шлагбаум")
+System(MobileApp, "Витрина сервисов для собственников", "Мобильные приложения для собственников")
+
+Rel(User, MobileApp, "Использование приложения")
+Rel(MobileApp, ExternalAPI, "Вызовы API партнеров", REST/WebSocket)
+Rel(ExternalAPI, SmartIntercom, "Управление, события, биометрия")
+Rel(ExternalAPI, SmartBarrier, "Управление, события, номера авто")
+@enduml

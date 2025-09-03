@@ -1,0 +1,111 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: app-space
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Разрешаем DNS-выход, чтобы сервисные имена резолвились
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: app-space
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# front-end ⟶ back-end-api (egress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-fe-egress-to-be
+  namespace: app-space
+spec:
+  podSelector:
+    matchLabels:
+      role: front-end
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: back-end-api
+---
+# back-end-api ⟵ front-end (ingress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-fe-to-be-ingress
+  namespace: app-space
+spec:
+  podSelector:
+    matchLabels:
+      role: back-end-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: front-end
+---
+# admin-front-end ⟶ admin-back-end-api (egress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-fe-egress-to-admin-be
+  namespace: app-space
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-front-end
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: admin-back-end-api
+---
+# admin-back-end-api ⟵ admin-front-end (ingress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-fe-to-admin-be-ingress
+  namespace: app-space
+spec:
+  podSelector:
+    matchLabels:
+      role: admin-back-end-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: admin-front-end
+---
+# Явная полная изоляция «нового» сервиса
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolated-app-deny-all
+  namespace: app-space
+spec:
+  podSelector:
+    matchLabels:
+      role: isolated-api
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
